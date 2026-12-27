@@ -1,45 +1,42 @@
 - obj:
-    width: 100%
-    height: SIZE_CONTENT
-    bg_opa: 0
-    border_opa: 0
-    radius: 0
-    align: CENTER
+    id: ${b_name}_value_bar
+    width: 52
+    height: 78
+    bg_color: 0x161B22
+    border_color: 0x30363D
+    border_width: 1
+    radius: 6
     scrollable: false
     pad_all: 0
     widgets:
       - label:
           id: ${b_name}_heading_label
-          text: '${b_capt}:'
-          width: SIZE_CONTENT
-          height: SIZE_CONTENT
-          text_align: RIGHT
-          text_color: label_heading_color
+          text: '${b_capt}'
+          align: TOP_LEFT
+          x: 5
+          y: 5
+          text_color: muted_color
           text_font: montserrat_12
-          align_to:
-            id: ${b_name}_value_bar
-            align: OUT_LEFT_MID
-            x: -2
-      - bar:
-          id: ${b_name}_value_bar
-          x: 20
-          width: 95
-          height: 12
-          min_value: 0
-          max_value: 110
-          animated: false
-          radius: 2
-          indicator:
-            radius: 2
+      - label:
+          id: ${b_name}_extreme_label
+          text: ''
+          align: TOP_RIGHT
+          x: -4
+          y: 5
+          text_color: accent_color
+          text_font: montserrat_12
       - label:
           id: ${b_name}_value_label
-          width: SIZE_CONTENT
-          height: SIZE_CONTENT
-          text_color: label_value_color
+          text: '--'
+          align: CENTER
+          y: 2
+          text_color: text_color
+          text_font: montserrat_14
+      # Deviation from the pack average, mV
+      - label:
+          id: ${b_name}_deviation_label
+          text: ''
+          align: BOTTOM_MID
+          y: -5
+          text_color: muted_color
           text_font: montserrat_12
-          text_align: RIGHT
-          text: '0.000'
-          align_to:
-            id: ${b_name}_value_bar
-            align: OUT_RIGHT_MID
-            x: 2

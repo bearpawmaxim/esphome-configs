@@ -1,0 +1,32 @@
+- obj:
+    id: alarms_panel
+    hidden: true
+    x: 12
+    y: 40
+    width: 456
+    height: 218
+    bg_color: 0x161B22
+    bg_opa: 1
+    border_color: 0xFF6B6B
+    border_width: 1
+    radius: 8
+    pad_all: 12
+    scrollable: true
+    scroll_dir: VER
+    widgets:
+      - label:
+          text: 'Active alarms'
+          x: 0
+          y: 0
+          text_color: error_color
+          text_font: montserrat_16
+      - label:
+          id: alarms_list_label
+          x: 0
+          y: 30
+          width: 420
+          text: ''
+          long_mode: WRAP
+          text_color: text_color
+          text_line_space: 8
+          text_font: montserrat_16

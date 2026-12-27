@@ -5,7 +5,7 @@
 
 inline std::string value_accuracy_to_string(float value, int accuracy) {
   if (std::isnan(value)) {
-    return "—";
+    return "--";
   }
 
   char buffer[32];

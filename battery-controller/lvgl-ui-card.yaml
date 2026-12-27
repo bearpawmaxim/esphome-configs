@@ -1,0 +1,7 @@
+bg_color: 0x161B22
+bg_opa: 1
+border_color: 0x30363D
+border_width: 1
+radius: 8
+scrollable: false
+pad_all: 0

@@ -9,18 +9,10 @@ packages:
   lvgl-ui: !include battery-controller/lvgl-ui.yaml
   jkbms-faker: !include battery-controller/jkbms-sdl-faker.yaml
 
-globals:
-  - id: current_tile_num
-    type: uint8_t
-    initial_value: '0'
-  - id: is_automatic_tile_change
-    type: bool
-    initial_value: 'false'
-
 time:
   - id: sntp_time
     platform: host
-    timezone: Europe/Kievs
+    timezone: Europe/Kyiv
 
 esphome:
   name: battery-controller-sdl

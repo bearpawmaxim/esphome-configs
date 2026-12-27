@@ -1,0 +1,85 @@
+- obj:
+    x: 0
+    y: 266
+    width: 480
+    height: 54
+    bg_color: 0x0D1117
+    border_color: 0x30363D
+    border_width: 1
+    border_side: TOP
+    pad_all: 0
+    radius: 0
+    scrollable: false
+    widgets:
+      - button:
+          id: overview_tab
+          x: 12
+          y: 4
+          width: 144
+          height: 44
+          bg_color: 0x2DD4BF
+          bg_opa: 0.2
+          border_color: 0x2DD4BF
+          border_width: 1
+          border_opa: 1
+          shadow_opa: 0
+          radius: 6
+          pad_all: 0
+          text_color: accent_color
+          text_font: montserrat_16
+          on_click:
+            - script.execute:
+                id: lvgl_show_tab
+                tab: 0
+          widgets:
+            - label:
+                text: 'Overview'
+                align: CENTER
+      - button:
+          id: cells_tab
+          x: 168
+          y: 4
+          width: 144
+          height: 44
+          bg_color: 0x161B22
+          bg_opa: 1
+          border_color: 0x2DD4BF
+          border_width: 1
+          border_opa: 0
+          shadow_opa: 0
+          radius: 6
+          pad_all: 0
+          text_color: muted_color
+          text_font: montserrat_16
+          on_click:
+            - script.execute:
+                id: lvgl_show_tab
+                tab: 1
+          widgets:
+            - label:
+                text: 'Cells'
+                align: CENTER
+      - button:
+          id: details_tab
+          x: 324
+          y: 4
+          width: 144
+          height: 44
+          bg_color: 0x161B22
+          bg_opa: 1
+          border_color: 0x2DD4BF
+          border_width: 1
+          border_opa: 0
+          shadow_opa: 0
+          radius: 6
+          pad_all: 0
+          text_color: muted_color
+          text_font: montserrat_16
+          on_click:
+            - script.execute:
+                id: lvgl_show_tab
+                tab: 2
+          widgets:
+            - label:
+                text: 'Details'
+                align: CENTER

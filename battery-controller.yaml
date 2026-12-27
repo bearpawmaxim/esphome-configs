@@ -26,14 +26,6 @@ packages:
   #     tx_pin: ${pace_tx}
   #     rx_pin: ${pace_rx}
 
-globals:
-  - id: current_tile_num
-    type: uint8_t
-    initial_value: '0'
-  - id: is_automatic_tile_change
-    type: bool
-    initial_value: 'false'
-
 wifi:
   on_connect:
     - script.execute:
@@ -99,7 +91,7 @@ touchscreen:
     interrupt_pin: GPIO7
     transform:
       swap_xy: true
-      mirror_y: false
+      mirror_y: true
       mirror_x: false
     on_release:
       - script.execute: lvgl_resume

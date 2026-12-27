@@ -11,7 +11,7 @@
               width: SIZE_CONTENT
               height: SIZE_CONTENT
               pad_bottom: 20px
-              text_color: label_heading_color
+              text_color: text_color
               text_font: montserrat_16
               text_align: CENTER
               text: Battery Controller
@@ -21,7 +21,7 @@
               width: SIZE_CONTENT
               height: SIZE_CONTENT
               pad_top: 20px
-              text_color: label_heading_color
+              text_color: text_color
               text_font: montserrat_16
               text_align: CENTER
               text: Loading...

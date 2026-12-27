@@ -8,15 +8,6 @@ interval:
     startup_delay: 5sec
     then:
       - script.execute: lvgl_update_time
-  - interval: 5sec
-    id: change_tile_interval
-    startup_delay: 5sec
-    then:
-      - if:
-          condition:
-            - lvgl.page.is_showing: main_page
-          then:
-            - script.execute: lvgl_change_tile
   - interval: 1min
     id: update_date_interval
     startup_delay: 5sec
@@ -79,44 +70,42 @@ script:
       alarms: std::string
     then:
       - script.execute:
-          id: lvgl_update_accent_color
-          current_val: !lambda return current;
+          id: lvgl_update_state_label
+          current: !lambda return current;
           is_balancing: !lambda return is_balancing;
-      - script.execute:
-          id: lvgl_update_soc_gauge_labels
-          current_val: !lambda return current;
-          voltage_val: !lambda return voltage;
       - script.execute:
           id: lvgl_update_soc
           soc: !lambda return soc;
-      - lambda: |-
-          switch (id(current_tile_num)) {
-            case 0:
-              id(lvgl_update_tile_general_1)
-                ->execute(voltage, current, power, capacity, delta_cell_voltage);
-              break;
-            case 1:
-              id(lvgl_update_tile_general_2)
-                ->execute(t1, t2, t3, t4, tmos);
-              break;
-            case 2:
-              id(lvgl_update_tile_switches)
-                ->execute(charge, discharge, balance);
-              break;
-            case 3:
-              auto voltages = std::vector<float>{
-                cell1_voltage, cell2_voltage, cell3_voltage, cell4_voltage,
-                cell5_voltage, cell6_voltage, cell7_voltage, cell8_voltage,
-                cell9_voltage, cell10_voltage, cell11_voltage, cell12_voltage,
-                cell13_voltage, cell14_voltage, cell15_voltage, cell16_voltage
-              };
-              id(lvgl_update_tile_voltages)->execute(
-                voltages,
-                min_voltage_cell,
-                max_voltage_cell
-              );
-              break;
-          }
+      - script.execute:
+          id: lvgl_update_tile_general_1
+          voltage: !lambda return voltage;
+          current: !lambda return current;
+          power: !lambda return power;
+          capacity: !lambda return capacity;
+          delta_cell_voltage: !lambda return delta_cell_voltage;
+      - script.execute:
+          id: lvgl_update_tile_general_2
+          t1: !lambda return t1;
+          t2: !lambda return t2;
+          t3: !lambda return t3;
+          t4: !lambda return t4;
+          tmos: !lambda return tmos;
+      - script.execute:
+          id: lvgl_update_tile_switches
+          charge: !lambda return charge;
+          discharge: !lambda return discharge;
+          balance: !lambda return balance;
+      - script.execute:
+          id: lvgl_update_tile_voltages
+          voltages: !lambda |-
+            return std::vector<float>{
+              cell1_voltage, cell2_voltage, cell3_voltage, cell4_voltage,
+              cell5_voltage, cell6_voltage, cell7_voltage, cell8_voltage,
+              cell9_voltage, cell10_voltage, cell11_voltage, cell12_voltage,
+              cell13_voltage, cell14_voltage, cell15_voltage, cell16_voltage
+            };
+          min_voltage_cell: !lambda return min_voltage_cell;
+          max_voltage_cell: !lambda return max_voltage_cell;
       - script.execute:
           id: lvgl_update_error_label
           error: !lambda return alarms;
@@ -137,19 +126,20 @@ script:
       - script.execute:
           id: lvgl_update_label_value
           name: 'current'
-          value: !lambda return value_accuracy_to_string(current, 2);
+          value: !lambda return value_accuracy_to_string(current, 1);
       - script.execute:
           id: lvgl_update_label_value
           name: 'power'
-          value: !lambda return value_accuracy_to_string(power, 2);
+          value: !lambda return value_accuracy_to_string(power, 0);
       - script.execute:
           id: lvgl_update_label_value
           name: 'capacity'
           value: !lambda return value_accuracy_to_string(capacity, 0);
-      - script.execute:
-          id: lvgl_update_label_value
-          name: 'delta_cell_voltage'
-          value: !lambda return value_accuracy_to_string(delta_cell_voltage, 3);
+      - lvgl.label.update:
+          id: delta_cell_voltage_value_label
+          text: !lambda |-
+            if (std::isnan(delta_cell_voltage)) return std::string("--");
+            return value_accuracy_to_string(delta_cell_voltage * 1000.0f, 0) + " mV";
 
   - id: lvgl_update_tile_general_2
     mode: single
@@ -180,6 +170,13 @@ script:
           id: lvgl_update_label_value
           name: 'tmos'
           value: !lambda return value_accuracy_to_string(tmos, 1);
+      - lvgl.label.update:
+          id: battery_temperature_value_label
+          text: !lambda |-
+            // Hottest sensor; fmax skips the ones without data
+            float battery_max = fmaxf(fmaxf(t1, t2), fmaxf(t3, t4));
+            if (std::isnan(battery_max)) return std::string("--");
+            return value_accuracy_to_string(battery_max, 1) + " °C";
 
   - id: lvgl_update_tile_switches
     mode: single
@@ -212,65 +209,93 @@ script:
           for (size_t i = 0; i < voltages.size(); ++i) {
             id(lvgl_update_cell_voltage_value).execute(i + 1, voltages[i], min_voltage_cell, max_voltage_cell);
           }
+          float total = 0;
+          int count = 0;
+          for (float voltage : voltages) {
+            if (!isnan(voltage)) {
+              total += voltage;
+              count++;
+            }
+          }
+          bool valid_extremes = min_voltage_cell >= 1 && min_voltage_cell <= voltages.size() &&
+            max_voltage_cell >= 1 && max_voltage_cell <= voltages.size();
+          float min_value = valid_extremes ? voltages[min_voltage_cell - 1] : NAN;
+          float max_value = valid_extremes ? voltages[max_voltage_cell - 1] : NAN;
+          float average = count ? total / count : NAN;
+          auto volts = [](float value) {
+            return std::isnan(value) ? std::string("--") : value_accuracy_to_string(value, 3) + " V";
+          };
+          lv_label_set_text(id(cells_min_label), volts(min_value).c_str());
+          lv_label_set_text(id(cells_average_label), volts(average).c_str());
+          lv_label_set_text(id(cells_max_label), volts(max_value).c_str());
+          float difference = (max_value - min_value) * 1000.0f;
+          lv_label_set_text(id(cells_difference_label),
+            std::isnan(difference) ? "--" : (value_accuracy_to_string(difference, 0) + " mV").c_str());
 
-  - id: lvgl_update_accent_color
+          static lv_obj_t *deviations[] = {
+            id(cell1voltage_deviation_label), id(cell2voltage_deviation_label),
+            id(cell3voltage_deviation_label), id(cell4voltage_deviation_label),
+            id(cell5voltage_deviation_label), id(cell6voltage_deviation_label),
+            id(cell7voltage_deviation_label), id(cell8voltage_deviation_label),
+            id(cell9voltage_deviation_label), id(cell10voltage_deviation_label),
+            id(cell11voltage_deviation_label), id(cell12voltage_deviation_label),
+            id(cell13voltage_deviation_label), id(cell14voltage_deviation_label),
+            id(cell15voltage_deviation_label), id(cell16voltage_deviation_label)
+          };
+          for (size_t i = 0; i < voltages.size() && i < 16; ++i) {
+            if (std::isnan(voltages[i])) {
+              lv_label_set_text(deviations[i], "");
+              continue;
+            }
+            int millivolts = lroundf((voltages[i] - average) * 1000.0f);
+            lv_label_set_text(deviations[i], str_sprintf(millivolts ? "%+d mV" : "%d mV", millivolts).c_str());
+          }
+
+  - id: lvgl_update_state_label
     mode: single
     parameters:
-      current_val: float
+      current: float
       is_balancing: bool
     then:
       - lambda: |-
-          Color cl;
-          if (current_val > 0) {
-            cl = is_balancing
-              ? id(balancing_color)
-              : id(on_color);
-          } else {
-            cl = id(off_color);
+          // Direction comes from the current: the BMS charge/discharge flags only
+          // say that the function is enabled, and both are normally on.
+          std::string state = "Standby";
+          Color color = id(muted_color);
+          if (std::isnan(current)) {
+            state = "No data";
+          } else if (current > 0.1f) {
+            state = "Charging";
+            color = id(on_color);
+          } else if (current < -0.1f) {
+            state = "Discharging";
+            color = id(text_color);
           }
-          id(lv_bg_color) = lv_color_make(cl.red, cl.green, cl.blue);
-      - lvgl.widget.update:
-          id: soc_inner_circle_background
-          bg_color: !lambda return id(lv_bg_color);
-      - lvgl.widget.update:
-          id: soc_inner_circle
-          border_color: !lambda return id(lv_bg_color);
-      - lvgl.widget.update:
-          id: bg_img_bottom
-          bg_color: !lambda return id(lv_bg_color);
-      - lvgl.widget.update:
-          id: soc_lower_label
-          text_color: !lambda return id(lv_bg_color);
+          if (is_balancing && !std::isnan(current)) {
+            state = state == "Standby" ? "Balancing" : state + " • Bal.";
+            color = id(balancing_color);
+          }
+          lv_label_set_text(id(soc_state_label), state.c_str());
+          lv_obj_set_style_text_color(id(soc_state_label), lv_color_make(color.r, color.g, color.b), 0);
 
-  - id: lvgl_change_tile
-    mode: single
-    then:
-      - globals.set:
-          id: is_automatic_tile_change
-          value: 'true'
-      - globals.set:
-          id: current_tile_num
-          value: !lambda |-
-            return (id(current_tile_num) + 1) < 4
-              ? id(current_tile_num) + 1
-              : 0;
-      - lambda: |-
-          lv_obj_set_tile_id(id(stats_tile), id(current_tile_num), 0, LV_ANIM_ON);
-
-  - id: lvgl_set_active_tile_num
+  - id: lvgl_show_tab
     mode: single
     parameters:
-      tile: lv_obj_t*
+      tab: uint8_t
     then:
       - lambda: |-
-          if (tile == id(tile_general_1)) {
-            id(current_tile_num) = 0;
-          } else if (tile == id(tile_general_2)) {
-            id(current_tile_num) = 1;
-          } else if (tile == id(tile_switches)) {
-            id(current_tile_num) = 2;
-          } else if (tile == id(tile_voltages)) {
-            id(current_tile_num) = 3;
+          // Tab 3 is the alarm list: opened from the alarm banner, has no button
+          id(ui_active_tab) = tab;
+          lv_obj_set_hidden(id(alarms_panel), tab != 3);
+          lv_obj_t *panels[] = {id(overview_panel), id(cells_panel), id(details_panel)};
+          lv_obj_t *tabs[] = {id(overview_tab), id(cells_tab), id(details_tab)};
+          for (size_t i = 0; i < 3; i++) {
+            bool active = i == tab;
+            lv_obj_set_hidden(panels[i], !active);
+            lv_obj_set_style_bg_color(tabs[i], lv_color_hex(active ? 0x2DD4BF : 0x161B22), 0);
+            lv_obj_set_style_bg_opa(tabs[i], active ? LV_OPA_20 : LV_OPA_COVER, 0);
+            lv_obj_set_style_border_opa(tabs[i], active ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
+            lv_obj_set_style_text_color(tabs[i], lv_color_hex(active ? 0x2DD4BF : 0x8B949E), 0);
           }
 
   - id: lvgl_update_switch_value
@@ -282,18 +307,14 @@ script:
     then:
       - lambda: |-
           static const std::map<std::string, lv_obj_t*> switch_map {
-            { "charge_sw",    id(charge_sw)    },
-            { "discharge_sw", id(discharge_sw) },
-            { "balance_sw",   id(balance_sw)   }
+            { "charge_sw",    id(charge_sw_state)    },
+            { "discharge_sw", id(discharge_sw_state) },
+            { "balance_sw",   id(balance_sw_state)   }
           };
           auto iterator = switch_map.find(name);
           if (iterator != switch_map.end()) {
-            lv_obj_t* sw = iterator->second;
-            if (value) {
-              lv_obj_add_state(sw, LV_STATE_CHECKED);
-            } else {
-              lv_obj_clear_state(sw, LV_STATE_CHECKED);
-            }
+            lv_label_set_text(iterator->second, value ? "On" : "Off");
+            lv_obj_set_style_text_color(iterator->second, lv_color_hex(value ? 0x2DD4BF : 0x8B949E), 0);
             return;
           }
           ESP_LOGE("BMS", "Cannot find switch %s", name.c_str());
@@ -305,49 +326,47 @@ script:
     mode: queued
     max_runs: 3
     then:
-      - if:
-          condition:
-            - lambda: return name == "api_connection";
-          then:
-            if:
-              condition:
-                - lambda: return is_on;
-              then:
-                - lvgl.widget.update:
-                    id: api_connection
-                    text_color: on_color
-              else:
-                - lvgl.widget.update:
-                      id: api_connection
-                      text_color: off_color
-          else:
-            - if:
-                condition:
-                  - lambda: return name == "bms_connection";
-                then:
-                  - if:
-                      condition:
-                        - lambda: return is_on;
-                      then:
-                        - lvgl.widget.update:
-                            id: bms_connection
-                            text_color: on_color
-                      else:
-                        - lvgl.widget.update:
-                            id: bms_connection
-                            text_color: off_color
-                else:
-                  - if:
-                      condition:
-                        - lambda: return is_on;
-                      then:
-                        - lvgl.widget.update:
-                            id: inv_connection
-                            text_color: on_color
-                      else:
-                        - lvgl.widget.update:
-                            id: inv_connection
-                            text_color: off_color
+      - lambda: |-
+          Color color = is_on ? id(on_color) : id(off_color);
+          lv_color_t lv_color = lv_color_make(color.r, color.g, color.b);
+          lv_obj_t *icon = nullptr;
+          lv_obj_t *state = nullptr;
+          if (name == "api_connection") {
+            icon = id(api_connection);
+            state = id(api_connection_state);
+          } else if (name == "bms_connection") {
+            icon = id(bms_connection);
+            state = id(bms_connection_state);
+            id(ui_bms_online) = is_on;
+          } else if (name == "inv_connection") {
+            state = id(inv_connection_state);
+          } else {
+            ESP_LOGE("BMS", "Cannot find status icon %s", name.c_str());
+            return;
+          }
+          if (icon != nullptr) {
+            lv_obj_set_style_text_color(icon, lv_color, 0);
+          }
+          lv_label_set_text(state, is_on ? "Online" : "Offline");
+          lv_obj_set_style_text_color(state, lv_color, 0);
+      - script.execute: lvgl_update_header_title
+
+  - id: lvgl_update_header_title
+    mode: single
+    then:
+      - lambda: |-
+          int alarms = id(ui_alarm_count);
+          bool online = id(ui_bms_online);
+          lv_obj_set_hidden(id(header_title), alarms > 0);
+          lv_obj_set_hidden(id(header_alarm_button), alarms == 0);
+          if (alarms > 0) {
+            lv_label_set_text(id(header_alarm_label),
+              str_sprintf(LV_SYMBOL_WARNING "  %d %s", alarms, alarms == 1 ? "alarm" : "alarms").c_str());
+          }
+          // Values stay on screen after the link drops, so say that they are stale
+          Color color = online ? id(text_color) : id(warning_color);
+          lv_label_set_text(id(header_title), online ? "Battery storage" : "BMS offline");
+          lv_obj_set_style_text_color(id(header_title), lv_color_make(color.r, color.g, color.b), 0);
 
   - id: lvgl_update_cell_voltage_value
     parameters:
@@ -359,67 +378,49 @@ script:
     max_runs: 16
     then:
       - lambda: |-
-          bool is_min_voltage_cell = min_voltage_cell == cell_num;
-          bool is_max_voltage_cell = max_voltage_cell == cell_num;
-          static const std::map<uint8_t, lv_obj_t*> bars_map {
-            { 1,  id(cell1voltage_value_bar) },
-            { 2,  id(cell2voltage_value_bar) },
-            { 3,  id(cell3voltage_value_bar) },
-            { 4,  id(cell4voltage_value_bar) },
-            { 5,  id(cell5voltage_value_bar) },
-            { 6,  id(cell6voltage_value_bar) },
-            { 7,  id(cell7voltage_value_bar) },
-            { 8,  id(cell8voltage_value_bar) },
-            { 9,  id(cell9voltage_value_bar) },
-            { 10, id(cell10voltage_value_bar) },
-            { 11, id(cell11voltage_value_bar) },
-            { 12, id(cell12voltage_value_bar) },
-            { 13, id(cell13voltage_value_bar) },
-            { 14, id(cell14voltage_value_bar) },
-            { 15, id(cell15voltage_value_bar) },
-            { 16, id(cell16voltage_value_bar) }
+          static lv_obj_t *cells[] = {
+            id(cell1voltage_value_bar), id(cell2voltage_value_bar),
+            id(cell3voltage_value_bar), id(cell4voltage_value_bar),
+            id(cell5voltage_value_bar), id(cell6voltage_value_bar),
+            id(cell7voltage_value_bar), id(cell8voltage_value_bar),
+            id(cell9voltage_value_bar), id(cell10voltage_value_bar),
+            id(cell11voltage_value_bar), id(cell12voltage_value_bar),
+            id(cell13voltage_value_bar), id(cell14voltage_value_bar),
+            id(cell15voltage_value_bar), id(cell16voltage_value_bar)
           };
-          static const std::map<uint8_t, lv_obj_t*> bar_labels_map {
-            { 1,  id(cell1voltage_value_label) },
-            { 2,  id(cell2voltage_value_label) },
-            { 3,  id(cell3voltage_value_label) },
-            { 4,  id(cell4voltage_value_label) },
-            { 5,  id(cell5voltage_value_label) },
-            { 6,  id(cell6voltage_value_label) },
-            { 7,  id(cell7voltage_value_label) },
-            { 8,  id(cell8voltage_value_label) },
-            { 9,  id(cell9voltage_value_label) },
-            { 10, id(cell10voltage_value_label) },
-            { 11, id(cell11voltage_value_label) },
-            { 12, id(cell12voltage_value_label) },
-            { 13, id(cell13voltage_value_label) },
-            { 14, id(cell14voltage_value_label) },
-            { 15, id(cell15voltage_value_label) },
-            { 16, id(cell16voltage_value_label) }
+          static lv_obj_t *labels[] = {
+            id(cell1voltage_value_label), id(cell2voltage_value_label),
+            id(cell3voltage_value_label), id(cell4voltage_value_label),
+            id(cell5voltage_value_label), id(cell6voltage_value_label),
+            id(cell7voltage_value_label), id(cell8voltage_value_label),
+            id(cell9voltage_value_label), id(cell10voltage_value_label),
+            id(cell11voltage_value_label), id(cell12voltage_value_label),
+            id(cell13voltage_value_label), id(cell14voltage_value_label),
+            id(cell15voltage_value_label), id(cell16voltage_value_label)
           };
-          auto bar_it = bars_map.find(cell_num);
-          if (bar_it != bars_map.end()) {
-            lv_obj_t* value_bar = bar_it->second;
-            uint8_t real_value = isnan(value)
-              ? 0
-              : static_cast<uint8_t>((value - 2.5) * 100.0f);
-            lv_bar_set_value(value_bar, real_value, LV_ANIM_OFF);
-            auto bar_color = is_min_voltage_cell || is_max_voltage_cell
-              ? (is_min_voltage_cell
-                  ? id(min_cell_voltage_color)
-                  : id(max_cell_voltage_color))
-              : id(std_cell_voltage_color);
-            lv_color_t lv_bar_color = lv_color_make(bar_color.r, bar_color.g, bar_color.b);
-            lv_obj_set_style_bg_color(value_bar, lv_bar_color, LV_PART_INDICATOR);
-            auto label_it = bar_labels_map.find(cell_num);
-            if (label_it != bar_labels_map.end()) {
-              lv_obj_t* value_label = label_it->second;
-              lv_label_set_text(value_label, value_accuracy_to_string(value, 3).c_str());
-              lv_obj_send_event(value_label, LV_EVENT_VALUE_CHANGED, nullptr);
-            }
+          static lv_obj_t *extremes[] = {
+            id(cell1voltage_extreme_label), id(cell2voltage_extreme_label),
+            id(cell3voltage_extreme_label), id(cell4voltage_extreme_label),
+            id(cell5voltage_extreme_label), id(cell6voltage_extreme_label),
+            id(cell7voltage_extreme_label), id(cell8voltage_extreme_label),
+            id(cell9voltage_extreme_label), id(cell10voltage_extreme_label),
+            id(cell11voltage_extreme_label), id(cell12voltage_extreme_label),
+            id(cell13voltage_extreme_label), id(cell14voltage_extreme_label),
+            id(cell15voltage_extreme_label), id(cell16voltage_extreme_label)
+          };
+          if (cell_num == 0 || cell_num > 16) {
+            ESP_LOGE("BMS", "Cannot find cell %d", cell_num);
             return;
           }
-          ESP_LOGE("BMS", "Cannot find cell voltage bar %d", cell_num);
+          size_t index = cell_num - 1;
+          bool is_min = min_voltage_cell == cell_num;
+          bool is_max = max_voltage_cell == cell_num;
+          uint32_t color = is_min ? 0xF0B429 : (is_max ? 0x00ADFF : 0x30363D);
+          lv_obj_set_style_border_color(cells[index], lv_color_hex(color), 0);
+          lv_obj_set_style_border_width(cells[index], is_min || is_max ? 2 : 1, 0);
+          lv_label_set_text(labels[index], value_accuracy_to_string(value, 3).c_str());
+          lv_label_set_text(extremes[index], is_min ? "MIN" : (is_max ? "MAX" : ""));
+          lv_obj_set_style_text_color(extremes[index], lv_color_hex(color), 0);
 
   - id: lvgl_update_label_value
     parameters:
@@ -430,39 +431,19 @@ script:
     then:
       - lambda: |-
           static const std::map<std::string, lv_obj_t*> labels_map {
-            { "voltage",            id(voltage_value_label) },
-            { "current",            id(current_value_label) },
-            { "power",              id(power_value_label) },
-            { "capacity",           id(capacity_value_label) },
-            { "delta_cell_voltage", id(delta_cell_voltage_value_label) },
-            { "t1",                 id(t1_value_label) },
-            { "t2",                 id(t2_value_label) },
-            { "t3",                 id(t3_value_label) },
-            { "t4",                 id(t4_value_label) },
-            { "tmos",               id(tmos_value_label) }
-          };
-          static const std::map<std::string, lv_obj_t*> unit_labels_map {
-            { "voltage",            id(voltage_unit_label) },
-            { "current",            id(current_unit_label) },
-            { "power",              id(power_unit_label) },
-            { "capacity",           id(capacity_unit_label) },
-            { "delta_cell_voltage", id(delta_cell_voltage_unit_label) },
-            { "t1",                 id(t1_unit_label) },
-            { "t2",                 id(t2_unit_label) },
-            { "t3",                 id(t3_unit_label) },
-            { "t4",                 id(t4_unit_label) },
-            { "tmos",               id(tmos_unit_label) }
+            { "voltage",  id(voltage_value_label) },
+            { "current",  id(current_value_label) },
+            { "power",    id(power_value_label) },
+            { "capacity", id(capacity_value_label) },
+            { "t1",       id(t1_value_label) },
+            { "t2",       id(t2_value_label) },
+            { "t3",       id(t3_value_label) },
+            { "t4",       id(t4_value_label) },
+            { "tmos",     id(tmos_value_label) }
           };
           auto label_it = labels_map.find(name);
           if (label_it != labels_map.end()) {
-            lv_obj_t* value_label = label_it->second;
-            lv_label_set_text(value_label, value.c_str());
-            lv_obj_send_event(value_label, LV_EVENT_VALUE_CHANGED, nullptr);
-            auto units_it = unit_labels_map.find(name);
-            if (units_it != labels_map.end()) {
-              lv_obj_t* unit_label = units_it->second;
-              lv_obj_align_to(unit_label, value_label, LV_ALIGN_OUT_RIGHT_TOP, 3, 0);
-            }
+            lv_label_set_text(label_it->second, value.c_str());
             return;
           }
           ESP_LOGE("BMS", "Cannot find label %s", name.c_str());
@@ -473,11 +454,11 @@ script:
         id: header_time
         text: !lambda |-
           if (!id(sntp_time->now()).is_valid()) {
-            return "--:--:--";
+            return "--:--";
           }
           static char time_buf[17];
           auto time = id(sntp_time).now();
-          snprintf(time_buf, sizeof(time_buf), "%02d:%02d:%02d", time.hour, time.minute, time.second);
+          snprintf(time_buf, sizeof(time_buf), "%02d:%02d", time.hour, time.minute);
           return time_buf;
 
   - id: lvgl_update_date
@@ -488,6 +469,9 @@ script:
           static const char* const mon_names[] = {"JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"};
           static char date_buf[16];
           auto now = id(sntp_time).now();
+          if (!now.is_valid()) {
+            return "";
+          }
           snprintf(date_buf, sizeof(date_buf), "%s %02d, %d", mon_names[now.month-1], now.day_of_month, now.year);
           return date_buf;
 
@@ -495,33 +479,29 @@ script:
     parameters:
       error: string
     then:
+      - lambda: |-
+          // Alarms arrive as "first; second; third"
+          std::string list = error;
+          int count = error.empty() ? 0 : 1;
+          for (size_t pos = 0; (pos = list.find("; ", pos)) != std::string::npos; pos++) {
+            list.replace(pos, 2, "\n");
+            count++;
+          }
+          id(ui_alarm_count) = count;
+          lv_obj_set_hidden(id(bms_errors_panel), count == 0);
+          // Unchanged text is skipped to keep the list from redrawing every second
+          if (list != lv_label_get_text(id(alarms_list_label))) {
+            lv_label_set_text(id(bms_errors_label), error.c_str());
+            lv_label_set_text(id(alarms_list_label), list.c_str());
+          }
+      - script.execute: lvgl_update_header_title
       - if:
           condition:
-            lambda: return !error.empty();
+            lambda: return id(ui_alarm_count) == 0 && id(ui_active_tab) == 3;
           then:
-            - lvgl.widget.show: bms_errors_label
-            - lvgl.label.update:
-                id: bms_errors_label
-                text: !lambda return error.c_str();
-          else:
-            - lvgl.widget.hide: bms_errors_label
-
-  - id: lvgl_update_soc_gauge_labels
-    mode: single
-    parameters:
-      voltage_val: float
-      current_val: float
-    then:
-      - lvgl.label.update:
-          id: soc_upper_label
-          text:
-            format: "%.2fV"
-            args: '(float)(isnan(voltage_val) ? 0 : voltage_val)'
-      - lvgl.label.update:
-          id: soc_lower_label
-          text:
-            format: "%.2fA"
-            args: '(float)(isnan(current_val) ? 0 : current_val)'
+            - script.execute:
+                id: lvgl_show_tab
+                tab: 0
 
   - id: lvgl_update_soc
     mode: single
@@ -529,30 +509,19 @@ script:
       soc: float
     then:
       - lambda: |-
-          lv_color_hsv_t lv_hsv_color = {};
-          lv_hsv_color.h = soc;
-          lv_hsv_color.s = 100;
-          lv_hsv_color.v = 100;
-          id(lv_soc_color) = lv_color_hsv_to_rgb(lv_hsv_color.h,
-            lv_hsv_color.s, lv_hsv_color.v);
-      - lvgl.arc.update:
-          id: soc_arc
-          value: !lambda return soc;
-          indicator:
-            arc_color: !lambda return id(lv_soc_color);
-      - lvgl.label.update:
-          id: soc_center_label
-          text:
-            format: "%d%%"
-            args: '(int)(isnan(soc) ? 0 : soc)'
-      - lvgl.widget.update:
-          id: soc_upper_label
-          text_color: !lambda return id(lv_soc_color);
+          bool valid = !std::isnan(soc);
+          uint32_t color = !valid ? 0x8B949E : (soc < 20 ? 0xFF6B6B : (soc < 40 ? 0xF0B429 : 0x2DD4BF));
+          int value = valid ? (int) soc : 0;
+          lv_arc_set_value(id(soc_arc), value);
+          // Round line caps would leave a dot at zero
+          lv_obj_set_style_arc_opa(id(soc_arc), value > 0 ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_INDICATOR);
+          lv_obj_set_style_arc_color(id(soc_arc), lv_color_hex(color), LV_PART_INDICATOR);
+          lv_label_set_text(id(soc_center_label), valid ? str_sprintf("%d%%", value).c_str() : "--%");
+          lv_obj_set_style_text_color(id(soc_center_label), lv_color_hex(valid && soc >= 40 ? 0xE6EDF3 : color), 0);
 
   - id: lvgl_pause
     mode: single
     then:
-      - component.suspend: change_tile_interval
       - component.suspend: update_time_interval
       - component.suspend: update_date_interval
       - component.suspend: update_bms_values_interval
@@ -574,7 +543,6 @@ script:
             - lvgl.page.show: main_page
             - lvgl.widget.show: header
             - light.turn_on: backlight
-            - component.resume: change_tile_interval
             - component.resume: update_time_interval
             - component.resume: update_date_interval
             - component.resume: update_bms_values_interval

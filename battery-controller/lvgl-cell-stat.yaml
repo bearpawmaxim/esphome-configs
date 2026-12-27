@@ -1,0 +1,20 @@
+- obj:
+    <<: !include lvgl-ui-card.yaml
+    x: ${s_x}
+    y: 0
+    width: 108
+    height: 46
+    widgets:
+      - label:
+          text: '${s_capt}'
+          x: 10
+          y: 5
+          text_color: ${s_color}
+          text_font: montserrat_12
+      - label:
+          id: cells_${s_name}_label
+          text: '--'
+          x: 10
+          y: 22
+          text_color: text_color
+          text_font: montserrat_16

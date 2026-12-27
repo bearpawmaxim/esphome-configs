@@ -1,0 +1,24 @@
+- obj:
+    x: 10
+    y: 24
+    width: 100
+    height: 20
+    bg_opa: 0
+    border_opa: 0
+    pad_all: 0
+    scrollable: false
+    widgets:
+      - label:
+          id: delta_cell_voltage_value_label
+          text: '--'
+          text_color: text_color
+          text_font: montserrat_16
+      - label:
+          id: delta_cell_voltage_unit_label
+          text: 'V'
+          text_color: muted_color
+          text_font: montserrat_12
+          align_to:
+            id: delta_cell_voltage_value_label
+            align: OUT_RIGHT_TOP
+            x: 3

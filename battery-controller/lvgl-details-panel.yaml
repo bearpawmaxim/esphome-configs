@@ -1,0 +1,78 @@
+- obj:
+    id: details_panel
+    hidden: true
+    x: 0
+    y: 40
+    width: 480
+    height: 230
+    bg_opa: 0
+    border_opa: 0
+    radius: 0
+    pad_all: 0
+    scrollable: false
+    widgets:
+      - obj:
+          <<: !include lvgl-ui-card.yaml
+          x: 12
+          y: 0
+          width: 220
+          height: 218
+          widgets:
+            - label:
+                text: 'Temperature'
+                x: 12
+                y: 10
+                text_color: text_color
+                text_font: montserrat_16
+            - obj:
+                x: 12
+                y: 36
+                width: 194
+                height: 172
+                bg_opa: 0
+                border_opa: 0
+                pad_all: 0
+                scrollable: false
+                layout:
+                  type: FLEX
+                  flex_flow: COLUMN
+                  flex_align_main: SPACE_EVENLY
+                  pad_row: 0
+                widgets:
+                  - <<: !include { file: lvgl-label-group-big.yaml, vars: { l_name: t1, l_capt: Battery 1, l_unit: °C, l_font: montserrat_20, l_height: 30, l_unit_y: 2 } }
+                  - <<: !include { file: lvgl-label-group-big.yaml, vars: { l_name: t2, l_capt: Battery 2, l_unit: °C, l_font: montserrat_20, l_height: 30, l_unit_y: 2 } }
+                  - <<: !include { file: lvgl-label-group-big.yaml, vars: { l_name: t3, l_capt: Battery 3, l_unit: °C, l_font: montserrat_20, l_height: 30, l_unit_y: 2 } }
+                  - <<: !include { file: lvgl-label-group-big.yaml, vars: { l_name: t4, l_capt: Battery 4, l_unit: °C, l_font: montserrat_20, l_height: 30, l_unit_y: 2 } }
+                  - <<: !include { file: lvgl-label-group-big.yaml, vars: { l_name: tmos, l_capt: MOS, l_unit: °C, l_font: montserrat_20, l_height: 30, l_unit_y: 2 } }
+      - obj:
+          <<: !include lvgl-ui-card.yaml
+          x: 244
+          y: 0
+          width: 224
+          height: 104
+          widgets:
+            - label:
+                text: 'BMS functions'
+                x: 12
+                y: 10
+                text_color: text_color
+                text_font: montserrat_16
+            - <<: !include { file: lvgl-switch-group.yaml, vars: { sw_name: charge, sw_capt: Charge, sw_y: 31 } }
+            - <<: !include { file: lvgl-switch-group.yaml, vars: { sw_name: discharge, sw_capt: Discharge, sw_y: 53 } }
+            - <<: !include { file: lvgl-switch-group.yaml, vars: { sw_name: balance, sw_capt: Balancing, sw_y: 75 } }
+      - obj:
+          <<: !include lvgl-ui-card.yaml
+          x: 244
+          y: 114
+          width: 224
+          height: 104
+          widgets:
+            - label:
+                text: 'Connections'
+                x: 12
+                y: 10
+                text_color: text_color
+                text_font: montserrat_16
+            - <<: !include { file: lvgl-connection-row.yaml, vars: { c_name: bms_connection, c_capt: BMS, c_y: 31 } }
+            - <<: !include { file: lvgl-connection-row.yaml, vars: { c_name: api_connection, c_capt: Wi-Fi, c_y: 53 } }
+            - <<: !include { file: lvgl-connection-row.yaml, vars: { c_name: inv_connection, c_capt: Inverter, c_y: 75 } }

@@ -1,0 +1,51 @@
+- obj:
+    id: cells_panel
+    hidden: true
+    x: 0
+    y: 40
+    width: 480
+    height: 230
+    bg_opa: 0
+    border_opa: 0
+    radius: 0
+    pad_all: 0
+    scrollable: false
+    widgets:
+      - <<: !include { file: lvgl-cell-stat.yaml, vars: { s_name: min, s_capt: Lowest, s_x: 12, s_color: min_cell_voltage_color } }
+      - <<: !include { file: lvgl-cell-stat.yaml, vars: { s_name: max, s_capt: Highest, s_x: 128, s_color: max_cell_voltage_color } }
+      - <<: !include { file: lvgl-cell-stat.yaml, vars: { s_name: average, s_capt: Average, s_x: 244, s_color: muted_color } }
+      - <<: !include { file: lvgl-cell-stat.yaml, vars: { s_name: difference, s_capt: Cell diff, s_x: 360, s_color: muted_color } }
+      - obj:
+          x: 12
+          y: 53
+          width: 456
+          height: 164
+          bg_opa: 0
+          border_opa: 0
+          pad_all: 0
+          scrollable: false
+          layout:
+            type: GRID
+            grid_columns: [ FR(1), FR(1), FR(1), FR(1), FR(1), FR(1), FR(1), FR(1) ]
+            grid_rows: [ FR(1), FR(1) ]
+            grid_column_align: STRETCH
+            grid_row_align: STRETCH
+            pad_column: 6
+            pad_row: 6
+          widgets:
+            - <<: !include { file: lvgl-voltage-bar.yaml, vars: { b_name: cell1voltage, b_capt: 1 } }
+            - <<: !include { file: lvgl-voltage-bar.yaml, vars: { b_name: cell2voltage, b_capt: 2 } }
+            - <<: !include { file: lvgl-voltage-bar.yaml, vars: { b_name: cell3voltage, b_capt: 3 } }
+            - <<: !include { file: lvgl-voltage-bar.yaml, vars: { b_name: cell4voltage, b_capt: 4 } }
+            - <<: !include { file: lvgl-voltage-bar.yaml, vars: { b_name: cell5voltage, b_capt: 5 } }
+            - <<: !include { file: lvgl-voltage-bar.yaml, vars: { b_name: cell6voltage, b_capt: 6 } }
+            - <<: !include { file: lvgl-voltage-bar.yaml, vars: { b_name: cell7voltage, b_capt: 7 } }
+            - <<: !include { file: lvgl-voltage-bar.yaml, vars: { b_name: cell8voltage, b_capt: 8 } }
+            - <<: !include { file: lvgl-voltage-bar.yaml, vars: { b_name: cell9voltage, b_capt: 9 } }
+            - <<: !include { file: lvgl-voltage-bar.yaml, vars: { b_name: cell10voltage, b_capt: 10 } }
+            - <<: !include { file: lvgl-voltage-bar.yaml, vars: { b_name: cell11voltage, b_capt: 11 } }
+            - <<: !include { file: lvgl-voltage-bar.yaml, vars: { b_name: cell12voltage, b_capt: 12 } }
+            - <<: !include { file: lvgl-voltage-bar.yaml, vars: { b_name: cell13voltage, b_capt: 13 } }
+            - <<: !include { file: lvgl-voltage-bar.yaml, vars: { b_name: cell14voltage, b_capt: 14 } }
+            - <<: !include { file: lvgl-voltage-bar.yaml, vars: { b_name: cell15voltage, b_capt: 15 } }
+            - <<: !include { file: lvgl-voltage-bar.yaml, vars: { b_name: cell16voltage, b_capt: 16 } }

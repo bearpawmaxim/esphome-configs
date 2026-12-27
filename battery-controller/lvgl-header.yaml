@@ -1,7 +1,7 @@
 - obj:
     id: header
-    bg_color: 0x14191E
-    height: 20
+    bg_color: 0x0D1117
+    height: 40
     width: 100%
     radius: 0
     x: 0
@@ -9,58 +9,67 @@
     border_width: 0
     scrollable: false
     align: TOP_MID
-    pad_right: 0
+    pad_all: 0
     hidden: true
     widgets:
       - label:
-          id: header_date
+          id: header_title
+          text: 'Battery storage'
           align: LEFT_MID
-          width: SIZE_CONTENT
-          height: SIZE_CONTENT
-          text: " "
-          text_color: 0xFFFFFF
-          text_font: montserrat_14
-      - obj:
-          bg_opa: 0
-          border_opa: 0
-          radius: 0
-          width: 160
-          height: 20
+          x: 14
+          text_color: text_color
+          text_font: montserrat_16
+      # Replaces the title while there are active alarms, on every tab
+      - button:
+          id: header_alarm_button
+          hidden: true
+          x: 12
+          y: 4
+          width: 150
+          height: 32
+          bg_color: 0x3A1D24
+          border_color: 0xFF6B6B
+          border_width: 1
+          shadow_opa: 0
+          radius: 6
           pad_all: 0
-          align: RIGHT_MID
-          scrollable: false
-          layout:
-            type: FLEX
-            flex_flow: ROW
-            flex_align_main: END
-            flex_align_cross: CENTER
-            flex_align_track: CENTER
+          ext_click_area: 8
+          on_click:
+            - script.execute:
+                id: lvgl_show_tab
+                tab: 3
           widgets:
             - label:
-                id: header_time
-                width: SIZE_CONTENT
-                height: SIZE_CONTENT
-                text: "--:--:--"
-                text_color: 0xFFFFFF
+                id: header_alarm_label
+                text: ''
+                align: CENTER
+                text_color: error_color
                 text_font: montserrat_14
-            - label:
-                id: api_connection
-                width: 16
-                height: 16
-                text: "\U000F05A9"
-                text_color: off_color
-                text_font: mdi_font
-            - label:
-                id: bms_connection
-                width: 16
-                height: 16
-                text: "\U000F010C"
-                text_color: off_color
-                text_font: mdi_font
-            - label:
-                id: inv_connection
-                width: 16
-                height: 16
-                text: "\U000F0F92"
-                text_color: off_color
-                text_font: mdi_font
+      - label:
+          id: bms_connection
+          text: "\U000F010C"
+          align: RIGHT_MID
+          x: -190
+          text_color: muted_color
+          text_font: mdi_font
+      - label:
+          id: api_connection
+          text: "\U000F05A9"
+          align: RIGHT_MID
+          x: -164
+          text_color: muted_color
+          text_font: mdi_font
+      - label:
+          id: header_date
+          text: ''
+          align: RIGHT_MID
+          x: -66
+          text_color: muted_color
+          text_font: montserrat_12
+      - label:
+          id: header_time
+          text: '--:--'
+          align: RIGHT_MID
+          x: -14
+          text_color: text_color
+          text_font: montserrat_16

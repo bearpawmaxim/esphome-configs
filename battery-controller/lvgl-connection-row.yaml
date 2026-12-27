@@ -1,0 +1,22 @@
+- obj:
+    x: 12
+    y: ${c_y}
+    width: 198
+    height: 20
+    bg_opa: 0
+    border_width: 0
+    radius: 0
+    pad_all: 0
+    scrollable: false
+    widgets:
+      - label:
+          text: '${c_capt}'
+          align: LEFT_MID
+          text_color: muted_color
+          text_font: montserrat_14
+      - label:
+          id: ${c_name}_state
+          text: '--'
+          align: RIGHT_MID
+          text_color: muted_color
+          text_font: montserrat_14

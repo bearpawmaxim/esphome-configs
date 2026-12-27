@@ -1,15 +1,15 @@
 globals:
-  - id: lv_bg_color
-    type: lv_color_t
-  - id: lv_soc_color
-    type: lv_color_t
+  - id: ui_alarm_count
+    type: int
+    initial_value: '0'
+  - id: ui_active_tab
+    type: int
+    initial_value: '0'
+  - id: ui_bms_online
+    type: bool
+    initial_value: 'true'
 
 font:
-  - file: battery-controller/SquareDotMatrix.ttf
-    id: gauge_font
-    bpp: 4
-    size: 36
-    glyphs: ['0','1','2','3','4','5','6','7','8','9','%',' ','n','a']
   - file: battery-controller/MaterialDesignIcons.ttf
     id: mdi_font
     bpp: 4
@@ -21,35 +21,30 @@ font:
     ]
 
 color:
-  - id: color_red
-    red: 100%
-  - id: color_green
-    green: 100%
+  - id: text_color
+    hex: E6EDF3
+  - id: muted_color
+    hex: 8B949E
+  - id: accent_color
+    hex: 2DD4BF
+  - id: error_color
+    hex: FF6B6B
+  - id: warning_color
+    hex: F0B429
   - id: off_color
-    hex: FF4F00
+    hex: F0B429
   - id: on_color
-    hex: 58D900
+    hex: 2DD4BF
   - id: balancing_color
-    red_int: 145
-    green_int: 245
-    blue_int: 242
+    hex: 00ADFF
   - id: std_cell_voltage_color
-    hex: 58D900
+    hex: E6EDF3
   - id: min_cell_voltage_color
-    hex: FF4F00
+    hex: F0B429
   - id: max_cell_voltage_color
     hex: 00ADFF
-  - id: label_heading_color
-    hex: FFFFFF
-  - id: label_value_color
-    hex: 58D900
 
 image:
-  - platform: file
-    id: bg_img
-    file: battery-controller/hexagons-320.png
-    type: RGB565
-    transparency: alpha_channel
   - platform: file
     id: boot_img
     file: battery-controller/boot-logo-100.png

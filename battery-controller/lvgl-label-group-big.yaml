@@ -1,42 +1,33 @@
 - obj:
-    width: 90%
-    height: SIZE_CONTENT
+    width: 100%
+    height: ${l_height}
     bg_opa: 0
     border_opa: 0
     radius: 0
-    align: CENTER
     scrollable: false
-    pad_top: 4
-    pad_bottom: 4
+    pad_all: 0
     widgets:
       - label:
           id: ${l_name}_caption
-          width: SIZE_CONTENT
-          height: SIZE_CONTENT
-          text_color: label_heading_color
-          text_font: montserrat_12
-          text_align: LEFT
           text: '${l_capt}'
+          align: LEFT_MID
+          text_color: muted_color
+          text_font: montserrat_14
       - label:
           id: ${l_name}_value_label
-          width: SIZE_CONTENT
-          height: SIZE_CONTENT
-          text_color: label_value_color
-          text_font: montserrat_26
-          text_align: CENTER
-          text: '000'
-          align_to:
-            id: ${l_name}_caption
-            align: OUT_BOTTOM_LEFT
+          text: '--'
+          align: RIGHT_MID
+          x: -30
+          text_color: text_color
+          text_font: ${l_font}
+          text_align: RIGHT
+      # Fixed column, so units stay aligned whatever the value width is
       - label:
           id: ${l_name}_unit_label
-          width: SIZE_CONTENT
-          height: SIZE_CONTENT
-          text_color: label_value_color
-          text_font: montserrat_16
-          text_align: RIGHT
           text: '${l_unit}'
-          align_to:
-            id: ${l_name}_value_label
-            align: OUT_RIGHT_TOP
-            x: 3
+          align: RIGHT_MID
+          y: ${l_unit_y}
+          width: 24
+          text_color: muted_color
+          text_font: montserrat_14
+          text_align: LEFT
